@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <Compile Remove="BrokenEvent.LibIcns\**" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <ApplicationIcon>icons\appicon_converted.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Fonts\*.ttf" />
+    <Resource Include="icons\*.png" />
+    <Resource Include="icons\appicon_converted.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\FFmpeg\ffmpeg.exe" />
+    <EmbeddedResource Include="Resources\FFmpeg\ffprobe.exe" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="BrokenEvent.LibIcns\BrokenEvent.LibIcns.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="14.10.3" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.3" />
+    <PackageReference Include="MuPDF.NET" Version="3.2.12" />
+    <PackageReference Include="FFMpegCore" Version="5.4.0" />
+  </ItemGroup>
+
+</Project>

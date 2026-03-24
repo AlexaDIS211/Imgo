@@ -1,0 +1,66 @@
+# ──────────────────────────────────────────────
+#  Build outputs
+# ──────────────────────────────────────────────
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+bld/
+log/
+publish/
+
+# ──────────────────────────────────────────────
+#  Visual Studio / Rider / VS Code
+# ──────────────────────────────────────────────
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rsuser
+
+# ──────────────────────────────────────────────
+#  NuGet
+# ──────────────────────────────────────────────
+*.nupkg
+*.snupkg
+**/packages/
+project.lock.json
+project.fragment.lock.json
+
+# ──────────────────────────────────────────────
+#  .NET tooling
+# ──────────────────────────────────────────────
+*.DotSettings.user
+launchSettings.json
+
+# ──────────────────────────────────────────────
+#  OS junk
+# ──────────────────────────────────────────────
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# ──────────────────────────────────────────────
+#  FFmpeg full distribution (not needed in repo;
+#  only Resources/FFmpeg/*.exe are embedded)
+# ──────────────────────────────────────────────
+src/ffmpeg-*/
+
+# ──────────────────────────────────────────────
+#  Installer output
+# ──────────────────────────────────────────────
+installer/Output/
+
+# ──────────────────────────────────────────────
+#  Logs and temp files
+# ──────────────────────────────────────────────
+*.log
+*.tmp
+*.temp

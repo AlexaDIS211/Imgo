@@ -1,0 +1,60 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Background -->
+    <SolidColorBrush x:Key="BackgroundWindowBrush" Color="#242424" />
+    <SolidColorBrush x:Key="BackgroundSurfaceBrush" Color="#2b2b2b" />
+    <SolidColorBrush x:Key="BackgroundTableRowDarkBrush" Color="#242424" />
+    <SolidColorBrush x:Key="BackgroundTableRowLightBrush" Color="#262626" />
+    <SolidColorBrush x:Key="BackgroundSegmentBrush" Color="#242424" />
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="TextMainBrush" Color="#cdcdcd" />
+    <SolidColorBrush x:Key="TextContrastBrush" Color="#ffffff" />
+    <SolidColorBrush x:Key="TextWhiteBrush" Color="#ffffff" />
+
+    <!-- Button -->
+    <SolidColorBrush x:Key="ButtonMainBrush" Color="#3d3d3d" />
+    <SolidColorBrush x:Key="ButtonMainHoverBrush" Color="#474747" />
+    <SolidColorBrush x:Key="ButtonMainSelectedBrush" Color="#0d6efd" />
+    <SolidColorBrush x:Key="ButtonContrastBrush" Color="#0d6efd" />
+    <SolidColorBrush x:Key="ButtonContrastHoverBrush" Color="#207afd" />
+
+    <!-- Icon -->
+    <SolidColorBrush x:Key="IconMainBrush" Color="#cdcdcd" />
+    <SolidColorBrush x:Key="IconSuccessBrush" Color="#19b800" />
+    <SolidColorBrush x:Key="IconRejectBrush" Color="#d70000" />
+
+    <!-- Step Slider -->
+    <SolidColorBrush x:Key="StepSliderTrackBrush" Color="#3D3D3D" />
+
+    <!-- Border -->
+    <SolidColorBrush x:Key="BorderMainBrush" Color="#1f1f1f" />
+    <SolidColorBrush x:Key="BorderSecondBrush" Color="#ffffff" />
+
+    <!-- Blick (highlight/glow) — белый 8%, одинаково для светлой и тёмной темы -->
+    <SolidColorBrush x:Key="BlickBrush" Color="#14FFFFFF" />
+
+    <!-- Zebra -->
+    <DrawingBrush x:Key="ZebraBrush" TileMode="Tile"
+                  Viewport="0,0,1,72" ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#242424">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,1,36" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#262626">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,36,1,36" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!-- Images -->
+    <BitmapImage x:Key="EmptyStateImageSource" UriSource="pack://application:,,,/icons/image-dark.png" />
+
+</ResourceDictionary>

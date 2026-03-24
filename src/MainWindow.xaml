@@ -1,0 +1,1195 @@
+<Window x:Class="Imgo.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Icon="pack://application:,,,/icons/appicon_converted.ico"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Imgo.ViewModels"
+        xmlns:models="clr-namespace:Imgo.Models"
+        WindowStyle="None"
+        WindowState="{Binding WindowState, Mode=TwoWay}"
+        WindowStartupLocation="CenterScreen"
+        MinWidth="900" MinHeight="550"
+        Width="1100" Height="700"
+        FontFamily="pack://application:,,,/Fonts/#Inter"
+        Background="{DynamicResource BackgroundWindowBrush}"
+        AllowDrop="True"
+        Drop="OnDrop"
+        SourceInitialized="Window_SourceInitialized">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0"
+                      CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <Style x:Key="TitleBarButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource IconMainBrush}" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ButtonMainHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ButtonMainBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CloseButtonStyle" TargetType="Button" BasedOn="{StaticResource TitleBarButtonStyle}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#c42b1c" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#b22a1c" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootBorder">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="40" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ════════════════ Title Bar ════════════════ -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource BackgroundSurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderMainBrush}"
+                    BorderThickness="0,0,0,1"
+                    ClipToBounds="True">
+                <Grid>
+                    <DockPanel LastChildFill="True">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Command="{Binding MinimizeWindowCommand}"
+                                    Style="{StaticResource TitleBarButtonStyle}"
+                                    ToolTip="Свернуть">
+                                <Path Data="M 0,0 L 10,0"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1" />
+                            </Button>
+
+                            <Button Command="{Binding MaximizeRestoreWindowCommand}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource TitleBarButtonStyle}">
+                                        <Setter Property="ToolTip" Value="Развернуть" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding WindowState}" Value="Maximized">
+                                                <Setter Property="ToolTip" Value="Свернуть в окно" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <Grid>
+                                    <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1"
+                                          Data="M 0,0 L 10,0 L 10,10 L 0,10 Z">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding WindowState}" Value="Maximized">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                    </Path>
+                                    <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1"
+                                          Data="M 3,0 L 10,0 L 10,7 L 7,7 M 3,0 L 3,3 M 0,3 L 7,3 L 7,10 L 0,10 Z">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding WindowState}" Value="Maximized">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                    </Path>
+                                </Grid>
+                            </Button>
+
+                            <Button Command="{Binding CloseWindowCommand}"
+                                    Style="{StaticResource CloseButtonStyle}"
+                                    ToolTip="Закрыть">
+                                <Path Data="M 0,0 L 10,10 M 10,0 L 0,10"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1" />
+                            </Button>
+                        </StackPanel>
+
+                        <TextBlock Text="Imgo"
+                                   Foreground="{DynamicResource TextMainBrush}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Margin="16,0,0,0" />
+                    </DockPanel>
+
+                    <Border VerticalAlignment="Bottom"
+                            Height="1"
+                            Background="#0AFFFFFF"
+                            IsHitTestVisible="False" />
+                </Grid>
+            </Border>
+
+            <!-- ════════════════ Content Area ════════════════ -->
+            <Grid Grid.Row="1">
+                <!-- Main content (hidden when settings open) -->
+                <Grid>
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsSettingsOpen}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+
+                <!-- Empty State (visible when no files in active mode) -->
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasFiles}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+
+                    <Image Height="124"
+                           Source="{DynamicResource EmptyStateImageSource}"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+
+                    <TextBlock Text="Drag &amp; Drop your file here"
+                               FontSize="14"
+                               Foreground="{DynamicResource TextMainBrush}"
+                               HorizontalAlignment="Center"
+                               Margin="0,16,0,0" />
+                </StackPanel>
+
+                <!-- File List (visible when has files) -->
+                <Grid>
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasFiles}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+
+                    <ScrollViewer x:Name="FileListScrollViewer"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  SizeChanged="OnFileListSizeChanged">
+                        <StackPanel>
+
+                            <!-- ── Optimize Header ── -->
+                            <Border Height="36" Background="{DynamicResource BackgroundTableRowDarkBrush}"
+                                    Visibility="{Binding IsOptimizeMode, Converter={StaticResource BoolToVis}}">
+                                <Grid>
+                                    <TextBlock Text="File"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextMainBrush}"
+                                               Opacity="0.4"
+                                               VerticalAlignment="Center"
+                                               Margin="60,0,0,0"
+                                               HorizontalAlignment="Left" />
+                                    <TextBlock Text="Size"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextMainBrush}"
+                                               Opacity="0.4"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,16,0"
+                                               HorizontalAlignment="Right" />
+                                </Grid>
+                            </Border>
+
+                            <!-- ── Convert Header ── -->
+                            <Border Height="36" Background="{DynamicResource BackgroundTableRowDarkBrush}"
+                                    Visibility="{Binding IsConvertMode, Converter={StaticResource BoolToVis}}">
+                                <Grid>
+                                    <TextBlock Text="File"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextMainBrush}"
+                                               Opacity="0.4"
+                                               VerticalAlignment="Center"
+                                               Margin="60,0,0,0"
+                                               HorizontalAlignment="Left" />
+
+                                    <StackPanel Orientation="Horizontal"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Center"
+                                                Margin="0,0,16,0">
+                                        <TextBlock Text="Convert all"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextMainBrush}"
+                                                   Opacity="0.4"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,8,0" />
+                                        <ComboBox x:Name="HeaderFormatComboBox"
+                                                  Style="{StaticResource InlineFormatSelectorStyle}"
+                                                  ItemContainerStyle="{StaticResource InlineFormatSelectorItemStyle}"
+                                                  ItemsSource="{Binding AvailableFormats}"
+                                                  SelectedItem="{Binding SelectedFormat}"
+                                                  WindowChrome.IsHitTestVisibleInChrome="True"
+                                                  PreviewMouseLeftButtonDown="InlineFormatSelector_PreviewMouseLeftButtonDown" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- ── Optimize Items ── -->
+                            <ItemsControl ItemsSource="{Binding OptimizeFiles}" AlternationCount="2"
+                                          Visibility="{Binding IsOptimizeMode, Converter={StaticResource BoolToVis}}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:FileItemViewModel}">
+                                        <Border Height="36" Cursor="Hand">
+                                            <Border.InputBindings>
+                                                <MouseBinding MouseAction="LeftDoubleClick"
+                                                              Command="{Binding OpenInExplorerCommand}" />
+                                            </Border.InputBindings>
+                                            <Border.ContextMenu>
+                                                <ContextMenu Style="{StaticResource FileRowContextMenuStyle}"
+                                                             ItemContainerStyle="{StaticResource FileRowContextMenuItemStyle}"
+                                                             Opened="FileRowContextMenu_Opened">
+                                                    <MenuItem Header="Open folder" Command="{Binding OpenInExplorerCommand}" />
+                                                    <MenuItem Header="Cancel"
+                                                              Click="FileRowCancel_Click"
+                                                              Visibility="{Binding IsSpinnerVisible, Converter={StaticResource BoolToVis}}" />
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource BackgroundTableRowLightBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex),
+                                                                     RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="1">
+                                                            <Setter Property="Background" Value="{DynamicResource BackgroundTableRowDarkBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Grid Margin="12,6,16,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Circular progress: два одинаковых кольца. Canvas 18×18 даёт запас для stroke, Viewbox масштабирует в 16×16. -->
+                                                <Viewbox Grid.Column="0" Width="16" Height="16" Stretch="None">
+                                                    <Viewbox.Style>
+                                                        <Style TargetType="Viewbox">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSpinnerVisible}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Viewbox.Style>
+                                                    <Canvas Width="18" Height="18">
+                                                        <!-- Трек: полный круг, center 9,9 radius 5.75 (кольцо 13×13), с отступом 1.5 для stroke -->
+                                                        <Path Canvas.Left="3.25" Canvas.Top="3.25"
+                                                              Stretch="None" Fill="Transparent"
+                                                              Stroke="{DynamicResource ButtonMainHoverBrush}"
+                                                              StrokeThickness="1.5"
+                                                              StrokeStartLineCap="Flat" StrokeEndLineCap="Flat">
+                                                            <Path.Data>
+                                                                <PathGeometry>
+                                                                    <PathFigure StartPoint="5.75,0" IsClosed="False">
+                                                                        <ArcSegment Point="5.75,11.5" Size="5.75,5.75" IsLargeArc="True" SweepDirection="Clockwise" />
+                                                                        <ArcSegment Point="5.75,0" Size="5.75,5.75" IsLargeArc="True" SweepDirection="Clockwise" />
+                                                                    </PathFigure>
+                                                                </PathGeometry>
+                                                            </Path.Data>
+                                                        </Path>
+                                                        <!-- Прогресс: та же геометрия, дуга 0→360° -->
+                                                        <Path Canvas.Left="3.25" Canvas.Top="3.25"
+                                                              Stretch="None" Fill="Transparent"
+                                                              Stroke="{DynamicResource ButtonMainSelectedBrush}"
+                                                              StrokeThickness="1.5"
+                                                              StrokeStartLineCap="Flat" StrokeEndLineCap="Flat">
+                                                            <Path.Data>
+                                                                <PathGeometry>
+                                                                    <PathFigure StartPoint="5.75,0" IsClosed="False">
+                                                                        <ArcSegment
+                                                                            Point="{Binding DisplayedProgress, Converter={StaticResource ProgressToArcEndPointConverter}}"
+                                                                            Size="5.75,5.75"
+                                                                            IsLargeArc="{Binding DisplayedProgress, Converter={StaticResource ProgressToIsLargeArcConverter}}"
+                                                                            SweepDirection="Clockwise" />
+                                                                    </PathFigure>
+                                                                </PathGeometry>
+                                                            </Path.Data>
+                                                        </Path>
+                                                    </Canvas>
+                                                </Viewbox>
+
+                                                <!-- Check icon (success): green circle + white checkmark -->
+                                                <Viewbox Grid.Column="0" Width="16" Height="16" Stretch="None"
+                                                         Visibility="{Binding IsCheckVisible, Converter={StaticResource BoolToVis}}">
+                                                    <Grid Width="16" Height="16">
+                                                        <Path Data="{StaticResource CheckIconCircle}"
+                                                              Fill="{DynamicResource IconSuccessBrush}" />
+                                                        <Path Data="{StaticResource CheckIconMark}"
+                                                              Fill="White" />
+                                                    </Grid>
+                                                </Viewbox>
+
+                                                <!-- Reject icon (error): red circle + white cross -->
+                                                <Viewbox Grid.Column="0" Width="16" Height="16" Stretch="None"
+                                                         ToolTip="{Binding ErrorMessage}"
+                                                         Visibility="{Binding IsRejectVisible, Converter={StaticResource BoolToVis}}">
+                                                    <Grid Width="16" Height="16">
+                                                        <Path Data="{StaticResource RejectIconCircle}"
+                                                              Fill="{DynamicResource IconRejectBrush}" />
+                                                        <Path Data="{StaticResource RejectIconMark}"
+                                                              Fill="White" />
+                                                    </Grid>
+                                                </Viewbox>
+
+                                                <!-- Thumbnail -->
+                                                <Grid Grid.Column="1" Margin="8,0,0,0"
+                                                      Width="16" Height="16">
+                                                    <Rectangle RadiusX="5" RadiusY="5">
+                                                        <Rectangle.Fill>
+                                                            <ImageBrush ImageSource="{Binding Thumbnail}"
+                                                                        Stretch="UniformToFill" />
+                                                        </Rectangle.Fill>
+                                                    </Rectangle>
+                                                    <Border CornerRadius="5"
+                                                            BorderBrush="{DynamicResource BorderSecondBrush}"
+                                                            BorderThickness="1"
+                                                            Opacity="0.32"
+                                                            IsHitTestVisible="False" />
+                                                </Grid>
+
+                                                <!-- File name -->
+                                                <TextBlock Grid.Column="2"
+                                                           Margin="8,0,0,0"
+                                                           Text="{Binding FileName}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextMainBrush}"
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" />
+
+                                                <!-- Optimization result: before → 1.2 MB; after → 1.2 MB → 180 KB · 85% -->
+                                                <StackPanel Grid.Column="3"
+                                                           Orientation="Horizontal"
+                                                           VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding OriginalSizeFormatted}"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource TextMainBrush}" />
+                                                    <Viewbox Width="16" Height="16" Margin="4,0,4,0"
+                                                             Visibility="{Binding HasOptimizationResult, Converter={StaticResource BoolToVis}}">
+                                                        <Path Data="{StaticResource ArrowRightIcon}"
+                                                              Fill="{DynamicResource IconMainBrush}"
+                                                              Width="16" Height="16" />
+                                                    </Viewbox>
+                                                    <TextBlock Text="{Binding NewSizeFormatted}"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource TextMainBrush}"
+                                                               Visibility="{Binding HasOptimizationResult, Converter={StaticResource BoolToVis}}" />
+                                                    <TextBlock Text=" · "
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource TextMainBrush}"
+                                                               Visibility="{Binding HasOptimizationResult, Converter={StaticResource BoolToVis}}" />
+                                                    <TextBlock Text="{Binding PercentageFormatted}"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource TextMainBrush}"
+                                                               Visibility="{Binding HasOptimizationResult, Converter={StaticResource BoolToVis}}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- ── Convert Items ── -->
+                            <ItemsControl ItemsSource="{Binding ConvertFiles}" AlternationCount="2"
+                                          Visibility="{Binding IsConvertMode, Converter={StaticResource BoolToVis}}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:FileItemViewModel}">
+                                        <Border Height="36" Cursor="Hand">
+                                            <Border.InputBindings>
+                                                <MouseBinding MouseAction="LeftDoubleClick"
+                                                              Command="{Binding OpenInExplorerCommand}" />
+                                            </Border.InputBindings>
+                                            <Border.ContextMenu>
+                                                <ContextMenu Style="{StaticResource FileRowContextMenuStyle}"
+                                                             ItemContainerStyle="{StaticResource FileRowContextMenuItemStyle}"
+                                                             Opened="FileRowContextMenu_Opened">
+                                                    <MenuItem Header="Open folder" Command="{Binding OpenInExplorerCommand}" />
+                                                    <MenuItem Header="Cancel"
+                                                              Click="FileRowCancel_Click"
+                                                              Visibility="{Binding IsSpinnerVisible, Converter={StaticResource BoolToVis}}" />
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource BackgroundTableRowLightBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex),
+                                                                     RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="1">
+                                                            <Setter Property="Background" Value="{DynamicResource BackgroundTableRowDarkBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Grid Margin="12,6,16,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="16" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Circular progress (space reserved so thumbnail/filename don't shift) -->
+                                                <Viewbox Grid.Column="0" Width="16" Height="16" Stretch="None">
+                                                    <Viewbox.Style>
+                                                        <Style TargetType="Viewbox">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSpinnerVisible}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Viewbox.Style>
+                                                    <Canvas Width="18" Height="18">
+                                                        <!-- Трек: полный круг -->
+                                                        <Path Canvas.Left="3.25" Canvas.Top="3.25"
+                                                              Stretch="None" Fill="Transparent"
+                                                              Stroke="{DynamicResource ButtonMainHoverBrush}"
+                                                              StrokeThickness="1.5"
+                                                              StrokeStartLineCap="Flat" StrokeEndLineCap="Flat">
+                                                            <Path.Data>
+                                                                <PathGeometry>
+                                                                    <PathFigure StartPoint="5.75,0" IsClosed="False">
+                                                                        <ArcSegment Point="5.75,11.5" Size="5.75,5.75" IsLargeArc="True" SweepDirection="Clockwise" />
+                                                                        <ArcSegment Point="5.75,0" Size="5.75,5.75" IsLargeArc="True" SweepDirection="Clockwise" />
+                                                                    </PathFigure>
+                                                                </PathGeometry>
+                                                            </Path.Data>
+                                                        </Path>
+                                                        <!-- Прогресс (анимируется) -->
+                                                        <Path Canvas.Left="3.25" Canvas.Top="3.25"
+                                                              Stretch="None" Fill="Transparent"
+                                                              Stroke="{DynamicResource ButtonMainSelectedBrush}"
+                                                              StrokeThickness="1.5"
+                                                              StrokeStartLineCap="Flat" StrokeEndLineCap="Flat">
+                                                            <Path.Data>
+                                                                <PathGeometry>
+                                                                    <PathFigure StartPoint="5.75,0" IsClosed="False">
+                                                                        <ArcSegment
+                                                                            Point="{Binding DisplayedProgress, Converter={StaticResource ProgressToArcEndPointConverter}}"
+                                                                            Size="5.75,5.75"
+                                                                            IsLargeArc="{Binding DisplayedProgress, Converter={StaticResource ProgressToIsLargeArcConverter}}"
+                                                                            SweepDirection="Clockwise" />
+                                                                    </PathFigure>
+                                                                </PathGeometry>
+                                                            </Path.Data>
+                                                        </Path>
+                                                    </Canvas>
+                                                </Viewbox>
+
+                                                <!-- Check icon (success): green circle + white checkmark -->
+                                                <Viewbox Grid.Column="0" Width="16" Height="16" Stretch="None"
+                                                         Visibility="{Binding IsCheckVisible, Converter={StaticResource BoolToVis}}">
+                                                    <Grid Width="16" Height="16">
+                                                        <Path Data="{StaticResource CheckIconCircle}"
+                                                              Fill="{DynamicResource IconSuccessBrush}" />
+                                                        <Path Data="{StaticResource CheckIconMark}"
+                                                              Fill="White" />
+                                                    </Grid>
+                                                </Viewbox>
+
+                                                <!-- Reject icon (error): red circle + white cross -->
+                                                <Viewbox Grid.Column="0" Width="16" Height="16" Stretch="None"
+                                                         ToolTip="{Binding ErrorMessage}"
+                                                         Visibility="{Binding IsRejectVisible, Converter={StaticResource BoolToVis}}">
+                                                    <Grid Width="16" Height="16">
+                                                        <Path Data="{StaticResource RejectIconCircle}"
+                                                              Fill="{DynamicResource IconRejectBrush}" />
+                                                        <Path Data="{StaticResource RejectIconMark}"
+                                                              Fill="White" />
+                                                    </Grid>
+                                                </Viewbox>
+
+                                                <!-- Thumbnail -->
+                                                <Grid Grid.Column="1" Margin="8,0,0,0"
+                                                      Width="16" Height="16">
+                                                    <Rectangle RadiusX="5" RadiusY="5">
+                                                        <Rectangle.Fill>
+                                                            <ImageBrush ImageSource="{Binding Thumbnail}"
+                                                                        Stretch="UniformToFill" />
+                                                        </Rectangle.Fill>
+                                                    </Rectangle>
+                                                    <Border CornerRadius="5"
+                                                            BorderBrush="{DynamicResource BorderSecondBrush}"
+                                                            BorderThickness="1"
+                                                            Opacity="0.32"
+                                                            IsHitTestVisible="False" />
+                                                </Grid>
+
+                                                <!-- File name -->
+                                                <TextBlock Grid.Column="2"
+                                                           Margin="8,0,0,0"
+                                                           Text="{Binding FileName}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextMainBrush}"
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" />
+
+                                                <!-- Source format badge -->
+                                                <Border Grid.Column="3"
+                                                        Width="60" Height="24"
+                                                        CornerRadius="7"
+                                                        Background="{DynamicResource ButtonMainBrush}"
+                                                        BorderBrush="{DynamicResource BorderMainBrush}"
+                                                        BorderThickness="0.4"
+                                                        ClipToBounds="True">
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding SourceFormat}"
+                                                                   FontSize="14"
+                                                                   FontWeight="Medium"
+                                                                   Foreground="{DynamicResource TextMainBrush}"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center" />
+                                                        <!-- Inner glow -->
+                                                        <Border CornerRadius="7"
+                                                                BorderBrush="#0AFFFFFF"
+                                                                BorderThickness="1"
+                                                                IsHitTestVisible="False" />
+                                                    </Grid>
+                                                </Border>
+
+                                                <!-- Arrow right icon -->
+                                                <Viewbox Grid.Column="4" Width="16" Height="16" Margin="8,0,8,0">
+                                                    <Path Data="{StaticResource ArrowRightIcon}"
+                                                          Fill="{DynamicResource IconMainBrush}"
+                                                          Width="16" Height="16" />
+                                                </Viewbox>
+
+                                                <!-- Target format selector -->
+                                                <ComboBox Grid.Column="5"
+                                                          Style="{StaticResource InlineFormatSelectorStyle}"
+                                                          ItemContainerStyle="{StaticResource InlineFormatSelectorItemStyle}"
+                                                          ItemsSource="{Binding AvailableTargetFormats}"
+                                                          SelectedItem="{Binding TargetFormat}"
+                                                          WindowChrome.IsHitTestVisibleInChrome="True"
+                                                          PreviewMouseLeftButtonDown="InlineFormatSelector_PreviewMouseLeftButtonDown" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Filler rows to fill remaining viewport -->
+                            <StackPanel x:Name="FillerRowsPanel" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+                </Grid>
+
+                <!-- Settings panel (visible when settings open) -->
+                <Grid>
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsSettingsOpen}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="240" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Sidebar: 240px, прижат к левому краю, высота от верхнего до нижнего бара -->
+                    <Border Grid.Column="0"
+                            Width="240"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Stretch"
+                            Background="{DynamicResource BackgroundSurfaceBrush}"
+                            BorderBrush="{DynamicResource BorderMainBrush}"
+                            BorderThickness="1"
+                            ClipToBounds="False">
+                        <!-- Внутренний блик: 1px справа, BlickBrush 4% -->
+                        <Grid>
+                            <Border HorizontalAlignment="Right"
+                                    VerticalAlignment="Stretch"
+                                    Width="1"
+                                    Margin="0,0,1,0"
+                                    Background="{DynamicResource BlickBrush}"
+                                    Opacity="0.5"
+                                    IsHitTestVisible="False" />
+                            <!-- Контент сайдбара с отступами 16px -->
+                            <Border Padding="16">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel Grid.Row="0">
+                                <RadioButton x:Name="SidebarGeneral"
+                                             Style="{StaticResource SidebarButtonStyle}"
+                                             GroupName="SettingsSidebar"
+                                             IsChecked="{Binding SelectedSettingsTab, Converter={StaticResource EnumEqualsConverter}, ConverterParameter=General, Mode=TwoWay}"
+                                             Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Width="20" Height="20"
+                                               Margin="0,0,6,0"
+                                               Stretch="Uniform"
+                                               SnapsToDevicePixels="False"
+                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                               Source="pack://application:,,,/icons/General.png" />
+                                        <TextBlock Text="General"
+                                                   VerticalAlignment="Center"
+                                                   FontFamily="pack://application:,,,/Fonts/#Inter"
+                                                   FontWeight="Medium"
+                                                   FontSize="14" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="SidebarImages"
+                                             Style="{StaticResource SidebarButtonStyle}"
+                                             GroupName="SettingsSidebar"
+                                             IsChecked="{Binding SelectedSettingsTab, Converter={StaticResource EnumEqualsConverter}, ConverterParameter=Images, Mode=TwoWay}"
+                                             Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Width="20" Height="20"
+                                               Margin="0,0,6,0"
+                                               Stretch="Uniform"
+                                               SnapsToDevicePixels="False"
+                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                               Source="pack://application:,,,/icons/Images.png" />
+                                        <TextBlock Text="Images"
+                                                   VerticalAlignment="Center"
+                                                   FontFamily="pack://application:,,,/Fonts/#Inter"
+                                                   FontWeight="Medium"
+                                                   FontSize="14" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="SidebarVideo"
+                                             Style="{StaticResource SidebarButtonStyle}"
+                                             GroupName="SettingsSidebar"
+                                             IsChecked="{Binding SelectedSettingsTab, Converter={StaticResource EnumEqualsConverter}, ConverterParameter=Video, Mode=TwoWay}"
+                                             Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Width="20" Height="20"
+                                               Margin="0,0,6,0"
+                                               Stretch="Uniform"
+                                               SnapsToDevicePixels="False"
+                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                               Source="pack://application:,,,/icons/Video.png" />
+                                        <TextBlock Text="Video"
+                                                   VerticalAlignment="Center"
+                                                   FontFamily="pack://application:,,,/Fonts/#Inter"
+                                                   FontWeight="Medium"
+                                                   FontSize="14" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="SidebarDocuments"
+                                             Style="{StaticResource SidebarButtonStyle}"
+                                             GroupName="SettingsSidebar"
+                                             IsChecked="{Binding SelectedSettingsTab, Converter={StaticResource EnumEqualsConverter}, ConverterParameter=Documents, Mode=TwoWay}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Width="20" Height="20"
+                                               Margin="0,0,6,0"
+                                               Stretch="Uniform"
+                                               SnapsToDevicePixels="False"
+                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                               Source="pack://application:,,,/icons/Documents.png" />
+                                        <TextBlock Text="Documents"
+                                                   VerticalAlignment="Center"
+                                                   FontFamily="pack://application:,,,/Fonts/#Inter"
+                                                   FontWeight="Medium"
+                                                   FontSize="14" />
+                                    </StackPanel>
+                                </RadioButton>
+                                </StackPanel>
+                                <Button Grid.Row="2"
+                                        Style="{StaticResource SidebarResetButtonStyle}"
+                                        Content="Reset to Default"
+                                        Command="{Binding ResetToDefaultsCommand}"
+                                        Margin="0,16,0,0" />
+                            </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Основная область настроек: ScrollViewer → Frame → Content -->
+                    <ScrollViewer Grid.Column="1"
+                                 VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Disabled"
+                                 HorizontalAlignment="Stretch"
+                                 VerticalAlignment="Stretch">
+                        <Border Background="{DynamicResource BackgroundWindowBrush}"
+                                Padding="32"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Top"
+                                PreviewMouseLeftButtonDown="SettingsComboBox_PreviewMouseLeftButtonDown">
+                            <ContentControl Content="{Binding SelectedSettingsTab}"
+                                                HorizontalAlignment="Stretch"
+                                                VerticalAlignment="Top"
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Top">
+                                    <ContentControl.Style>
+                                        <Style TargetType="ContentControl">
+                                            <Setter Property="ContentTemplate">
+                                                <Setter.Value>
+                                                    <DataTemplate>
+<StackPanel>
+                                                            <Border Margin="0,0,0,0"
+                                                                    Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                    BorderBrush="{DynamicResource BorderMainBrush}"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="16"
+                                                                    HorizontalAlignment="Stretch"
+                                                                    ClipToBounds="False">
+                                                                <Grid ClipToBounds="False">
+                                                                    <ItemsControl ItemsSource="{Binding DataContext.AppearanceSettingsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                  ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                  Margin="16,0,16,0"
+                                                                                  ClipToBounds="False" />
+                                                                    <Border BorderBrush="{DynamicResource BlickBrush}"
+                                                                            BorderThickness="1"
+                                                                            CornerRadius="15"
+                                                                            IsHitTestVisible="False" />
+                                                                </Grid>
+                                                            </Border>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="{x:Static models:SettingsTab.Images}">
+                                                    <Setter Property="ContentTemplate">
+                                                        <Setter.Value>
+                                                            <DataTemplate>
+                                                                <StackPanel>
+                                                                    <!-- 1. Quality -->
+                                                                    <Border Padding="16,0,16,0" HorizontalAlignment="Stretch" Margin="0,0,0,0">
+                                                                        <TextBlock Text="{Binding DataContext.ImageQualitySettingsSectionTitle, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                   FontFamily="pack://application:,,,/Fonts/#Inter" FontWeight="Medium" FontSize="14" LineHeight="24"
+                                                                                   Foreground="{DynamicResource TextContrastBrush}" />
+                                                                    </Border>
+                                                                    <Border Margin="0,8,0,0" Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                            BorderBrush="{DynamicResource BorderMainBrush}" BorderThickness="1" CornerRadius="16"
+                                                                            HorizontalAlignment="Stretch" ClipToBounds="False">
+                                                                        <Grid ClipToBounds="False">
+                                                                            <ItemsControl ItemsSource="{Binding DataContext.ImageQualitySettingsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                          ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                          Margin="16,0,16,0" ClipToBounds="False" />
+                                                                            <Border BorderBrush="{DynamicResource BlickBrush}" BorderThickness="1" CornerRadius="15" IsHitTestVisible="False" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                    <!-- 2. Resize -->
+                                                                    <Border Padding="16,0,16,0" HorizontalAlignment="Stretch" Margin="0,32,0,0">
+                                                                        <TextBlock Text="{Binding DataContext.ImageResizeSettingsSectionTitle, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                   FontFamily="pack://application:,,,/Fonts/#Inter" FontWeight="Medium" FontSize="14" LineHeight="24"
+                                                                                   Foreground="{DynamicResource TextContrastBrush}" />
+                                                                    </Border>
+                                                                    <Border Margin="0,8,0,0" Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                            BorderBrush="{DynamicResource BorderMainBrush}" BorderThickness="1" CornerRadius="16"
+                                                                            HorizontalAlignment="Stretch" ClipToBounds="False">
+                                                                        <Grid ClipToBounds="False">
+                                                                            <ItemsControl ItemsSource="{Binding DataContext.ImageResizeSettingsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                          ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                          Margin="16,0,16,0" ClipToBounds="False" />
+                                                                            <Border BorderBrush="{DynamicResource BlickBrush}" BorderThickness="1" CornerRadius="15" IsHitTestVisible="False" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                    <!-- 3. Metadata & Transparency -->
+                                                                    <Border Padding="16,0,16,0" HorizontalAlignment="Stretch" Margin="0,32,0,0">
+                                                                        <TextBlock Text="{Binding DataContext.ImageMetadataSettingsSectionTitle, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                   FontFamily="pack://application:,,,/Fonts/#Inter" FontWeight="Medium" FontSize="14" LineHeight="24"
+                                                                                   Foreground="{DynamicResource TextContrastBrush}" />
+                                                                    </Border>
+                                                                    <Border Margin="0,8,0,0" Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                            BorderBrush="{DynamicResource BorderMainBrush}" BorderThickness="1" CornerRadius="16"
+                                                                            HorizontalAlignment="Stretch" ClipToBounds="False">
+                                                                        <Grid ClipToBounds="False">
+                                                                            <ItemsControl ItemsSource="{Binding DataContext.ImageMetadataSettingsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                          ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                          Margin="16,0,16,0" ClipToBounds="False" />
+                                                                            <Border BorderBrush="{DynamicResource BlickBrush}" BorderThickness="1" CornerRadius="15" IsHitTestVisible="False" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                    <!-- 4. Animated Images -->
+                                                                    <Border Padding="16,0,16,0" HorizontalAlignment="Stretch" Margin="0,32,0,0">
+                                                                        <TextBlock Text="{Binding DataContext.ImageAnimatedSettingsSectionTitle, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                   FontFamily="pack://application:,,,/Fonts/#Inter" FontWeight="Medium" FontSize="14" LineHeight="24"
+                                                                                   Foreground="{DynamicResource TextContrastBrush}" />
+                                                                    </Border>
+                                                                    <Border Margin="0,8,0,0" Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                            BorderBrush="{DynamicResource BorderMainBrush}" BorderThickness="1" CornerRadius="16"
+                                                                            HorizontalAlignment="Stretch" ClipToBounds="False">
+                                                                        <Grid ClipToBounds="False">
+                                                                            <ItemsControl ItemsSource="{Binding DataContext.ImageAnimatedSettingsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                          ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                          Margin="16,0,16,0" ClipToBounds="False" />
+                                                                            <Border BorderBrush="{DynamicResource BlickBrush}" BorderThickness="1" CornerRadius="15" IsHitTestVisible="False" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                    <!-- 5. Conversion Defaults -->
+                                                                    <Border Padding="16,0,16,0" HorizontalAlignment="Stretch" Margin="0,32,0,0">
+                                                                        <TextBlock Text="{Binding DataContext.ImageConversionDefaultsSectionTitle, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                   FontFamily="pack://application:,,,/Fonts/#Inter" FontWeight="Medium" FontSize="14" LineHeight="24"
+                                                                                   Foreground="{DynamicResource TextContrastBrush}" />
+                                                                    </Border>
+                                                                    <Border Margin="0,8,0,0" Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                            BorderBrush="{DynamicResource BorderMainBrush}" BorderThickness="1" CornerRadius="16"
+                                                                            HorizontalAlignment="Stretch" ClipToBounds="False">
+                                                                        <Grid ClipToBounds="False">
+                                                                            <ItemsControl ItemsSource="{Binding DataContext.ImageConversionDefaultsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                          ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                          Margin="16,0,16,0" ClipToBounds="False" />
+                                                                            <Border BorderBrush="{DynamicResource BlickBrush}" BorderThickness="1" CornerRadius="15" IsHitTestVisible="False" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="{x:Static models:SettingsTab.Video}">
+                                                    <Setter Property="ContentTemplate">
+                                                        <Setter.Value>
+                                                            <DataTemplate>
+                                                                <StackPanel>
+                                                                    <!-- 1. Quality -->
+                                                                    <Border Padding="16,0,16,0" HorizontalAlignment="Stretch" Margin="0,0,0,0">
+                                                                        <TextBlock Text="{Binding DataContext.VideoQualitySettingsSectionTitle, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                   FontFamily="pack://application:,,,/Fonts/#Inter" FontWeight="Medium" FontSize="14" LineHeight="24"
+                                                                                   Foreground="{DynamicResource TextContrastBrush}" />
+                                                                    </Border>
+                                                                    <Border Margin="0,8,0,0" Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                            BorderBrush="{DynamicResource BorderMainBrush}" BorderThickness="1" CornerRadius="16"
+                                                                            HorizontalAlignment="Stretch" ClipToBounds="False">
+                                                                        <Grid ClipToBounds="False">
+                                                                            <ItemsControl ItemsSource="{Binding DataContext.VideoQualitySettingsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                          ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                          Margin="16,0,16,0" ClipToBounds="False" />
+                                                                            <Border BorderBrush="{DynamicResource BlickBrush}" BorderThickness="1" CornerRadius="15" IsHitTestVisible="False" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                    
+                                                                    <!-- 2. Resolution & Framerate -->
+                                                                    <Border Padding="16,0,16,0" HorizontalAlignment="Stretch" Margin="0,32,0,0">
+                                                                        <TextBlock Text="{Binding DataContext.VideoResolutionSettingsSectionTitle, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                   FontFamily="pack://application:,,,/Fonts/#Inter" FontWeight="Medium" FontSize="14" LineHeight="24"
+                                                                                   Foreground="{DynamicResource TextContrastBrush}" />
+                                                                    </Border>
+                                                                    <Border Margin="0,8,0,0" Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                            BorderBrush="{DynamicResource BorderMainBrush}" BorderThickness="1" CornerRadius="16"
+                                                                            HorizontalAlignment="Stretch" ClipToBounds="False">
+                                                                        <Grid ClipToBounds="False">
+                                                                            <ItemsControl ItemsSource="{Binding DataContext.VideoResolutionSettingsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                          ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                          Margin="16,0,16,0" ClipToBounds="False" />
+                                                                            <Border BorderBrush="{DynamicResource BlickBrush}" BorderThickness="1" CornerRadius="15" IsHitTestVisible="False" />
+                                                                        </Grid>
+                                                                    </Border>
+
+                                                                    <!-- 3. Audio -->
+                                                                    <Border Padding="16,0,16,0" HorizontalAlignment="Stretch" Margin="0,32,0,0">
+                                                                        <TextBlock Text="{Binding DataContext.VideoAudioSettingsSectionTitle, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                   FontFamily="pack://application:,,,/Fonts/#Inter" FontWeight="Medium" FontSize="14" LineHeight="24"
+                                                                                   Foreground="{DynamicResource TextContrastBrush}" />
+                                                                    </Border>
+                                                                    <Border Margin="0,8,0,0" Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                            BorderBrush="{DynamicResource BorderMainBrush}" BorderThickness="1" CornerRadius="16"
+                                                                            HorizontalAlignment="Stretch" ClipToBounds="False">
+                                                                        <Grid ClipToBounds="False">
+                                                                            <ItemsControl ItemsSource="{Binding DataContext.VideoAudioSettingsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                          ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                          Margin="16,0,16,0" ClipToBounds="False" />
+                                                                            <Border BorderBrush="{DynamicResource BlickBrush}" BorderThickness="1" CornerRadius="15" IsHitTestVisible="False" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                    
+                                                                    <!-- 4. Conversion Defaults -->
+                                                                    <Border Padding="16,0,16,0" HorizontalAlignment="Stretch" Margin="0,32,0,0">
+                                                                        <TextBlock Text="{Binding DataContext.VideoConversionDefaultsSectionTitle, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                   FontFamily="pack://application:,,,/Fonts/#Inter" FontWeight="Medium" FontSize="14" LineHeight="24"
+                                                                                   Foreground="{DynamicResource TextContrastBrush}" />
+                                                                    </Border>
+                                                                    <Border Margin="0,8,0,0" Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                            BorderBrush="{DynamicResource BorderMainBrush}" BorderThickness="1" CornerRadius="16"
+                                                                            HorizontalAlignment="Stretch" ClipToBounds="False">
+                                                                        <Grid ClipToBounds="False">
+                                                                            <ItemsControl ItemsSource="{Binding DataContext.VideoConversionDefaultsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                          ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                          Margin="16,0,16,0" ClipToBounds="False" />
+                                                                            <Border BorderBrush="{DynamicResource BlickBrush}" BorderThickness="1" CornerRadius="15" IsHitTestVisible="False" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="{x:Static models:SettingsTab.Documents}">
+                                                    <Setter Property="ContentTemplate">
+                                                        <Setter.Value>
+                                                            <DataTemplate>
+                                                                <StackPanel>
+                                                                    <!-- 1. PDF -->
+                                                                    <Border Padding="16,0,16,0" HorizontalAlignment="Stretch" Margin="0,0,0,0">
+                                                                        <TextBlock Text="{Binding DataContext.DocumentsPdfSettingsSectionTitle, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                   FontFamily="pack://application:,,,/Fonts/#Inter" FontWeight="Medium" FontSize="14" LineHeight="24"
+                                                                                   Foreground="{DynamicResource TextContrastBrush}" />
+                                                                    </Border>
+                                                                    <Border Margin="0,8,0,0" Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                            BorderBrush="{DynamicResource BorderMainBrush}" BorderThickness="1" CornerRadius="16"
+                                                                            HorizontalAlignment="Stretch" ClipToBounds="False">
+                                                                        <Grid ClipToBounds="False">
+                                                                            <ItemsControl ItemsSource="{Binding DataContext.DocumentsPdfSettingsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                          ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                          Margin="16,0,16,0" ClipToBounds="False" />
+                                                                            <Border BorderBrush="{DynamicResource BlickBrush}" BorderThickness="1" CornerRadius="15" IsHitTestVisible="False" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                    
+                                                                    <!-- 2. Conversion Defaults -->
+                                                                    <Border Padding="16,0,16,0" HorizontalAlignment="Stretch" Margin="0,32,0,0">
+                                                                        <TextBlock Text="{Binding DataContext.DocumentsConversionDefaultsSectionTitle, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                   FontFamily="pack://application:,,,/Fonts/#Inter" FontWeight="Medium" FontSize="14" LineHeight="24"
+                                                                                   Foreground="{DynamicResource TextContrastBrush}" />
+                                                                    </Border>
+                                                                    <Border Margin="0,8,0,0" Background="{DynamicResource BackgroundSurfaceBrush}"
+                                                                            BorderBrush="{DynamicResource BorderMainBrush}" BorderThickness="1" CornerRadius="16"
+                                                                            HorizontalAlignment="Stretch" ClipToBounds="False">
+                                                                        <Grid ClipToBounds="False">
+                                                                            <ItemsControl ItemsSource="{Binding DataContext.DocumentsConversionDefaultsItems, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                                                                          ItemTemplate="{StaticResource SettingItemTemplate}"
+                                                                                          Margin="16,0,16,0" ClipToBounds="False" />
+                                                                            <Border BorderBrush="{DynamicResource BlickBrush}" BorderThickness="1" CornerRadius="15" IsHitTestVisible="False" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ContentControl.Style>
+                                </ContentControl>
+                        </Border>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+
+            <!-- ════════════════ Bottom Toolbar ════════════════ -->
+            <Border Grid.Row="2"
+                    Background="{DynamicResource BackgroundSurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderMainBrush}"
+                    BorderThickness="0,1,0,0"
+                    ClipToBounds="True">
+                <Grid>
+                    <!-- Highlight -->
+                    <Border VerticalAlignment="Top"
+                            Height="1"
+                            Background="#0AFFFFFF"
+                            IsHitTestVisible="False" />
+
+                    <!-- Content with padding and space-between -->
+                    <Grid Margin="12,8,12,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="122" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="122" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Column="0"
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource IconButtonStyle}"
+                                Command="{Binding ToggleSettingsCommand}"
+                                ToolTip="Настройки">
+                            <Viewbox Width="14" Height="14">
+                                <Path Width="20" Height="20"
+                                      Data="{StaticResource SettingsIcon}"
+                                      Fill="{DynamicResource IconMainBrush}" />
+                            </Viewbox>
+                        </Button>
+
+                        <!-- Segmented Control (центр тулбара — боковые колонки одинаковой ширины). Прозрачность при открытых настройках. -->
+                        <Border Grid.Column="1"
+                                HorizontalAlignment="Center"
+                                Height="24"
+                                Width="170"
+                                Background="{DynamicResource BackgroundSegmentBrush}"
+                                CornerRadius="7"
+                                Padding="1">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Opacity" Value="1" />
+                                    <Setter Property="IsHitTestVisible" Value="True" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSettingsOpen}" Value="True">
+                                            <Setter Property="Opacity" Value="0" />
+                                            <Setter Property="IsHitTestVisible" Value="False" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Grid>
+                                <!-- The moving background pill -->
+                                <Border x:Name="SegmentSlider"
+                                        Width="84" Height="22"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,0,0,0"
+                                        CornerRadius="6"
+                                        Background="{DynamicResource ButtonMainBrush}">
+                                    <Border.Effect>
+                                        <DropShadowEffect ShadowDepth="1" Direction="270" BlurRadius="2" Color="Black" Opacity="0.1" />
+                                    </Border.Effect>
+                                </Border>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <RadioButton x:Name="RbOptimize"
+                                                 Grid.Column="0"
+                                                 Content="Optimize"
+                                                 Style="{StaticResource SegmentItemStyle}"
+                                                 IsChecked="True"
+                                                 Checked="RbOptimize_Checked" />
+                                    <RadioButton x:Name="RbConvert"
+                                                 Grid.Column="1"
+                                                 Content="Convert"
+                                                 Style="{StaticResource SegmentItemStyle}"
+                                                 Checked="RbConvert_Checked" />
+                                </Grid>
+                            </Grid>
+                            <Border.Triggers>
+                                <EventTrigger RoutedEvent="ToggleButton.Checked" SourceName="RbConvert">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <ThicknessAnimation Storyboard.TargetName="SegmentSlider"
+                                                                Storyboard.TargetProperty="Margin"
+                                                                To="84,0,0,0"
+                                                                Duration="0:0:0.25">
+                                                <ThicknessAnimation.EasingFunction>
+                                                    <ExponentialEase EasingMode="EaseOut" Exponent="5" />
+                                                </ThicknessAnimation.EasingFunction>
+                                            </ThicknessAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                                <EventTrigger RoutedEvent="ToggleButton.Checked" SourceName="RbOptimize">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <ThicknessAnimation Storyboard.TargetName="SegmentSlider"
+                                                                Storyboard.TargetProperty="Margin"
+                                                                To="0,0,0,0"
+                                                                Duration="0:0:0.25">
+                                                <ThicknessAnimation.EasingFunction>
+                                                    <ExponentialEase EasingMode="EaseOut" Exponent="5" />
+                                                </ThicknessAnimation.EasingFunction>
+                                            </ThicknessAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Border.Triggers>
+                        </Border>
+
+                        <!-- Right side: Convert button + Plus button (фикс. ширина — сегмент не смещается). Прозрачность при открытых настройках. -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Opacity" Value="1" />
+                                    <Setter Property="IsHitTestVisible" Value="True" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSettingsOpen}" Value="True">
+                                            <Setter Property="Opacity" Value="0" />
+                                            <Setter Property="IsHitTestVisible" Value="False" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <!-- Convert button (only in convert mode) -->
+                            <Button Style="{StaticResource ConvertButtonStyle}"
+                                    Content="Convert"
+                                    Command="{Binding ProcessCommand}"
+                                    Margin="0,0,8,0"
+                                    Visibility="{Binding IsConvertMode, Converter={StaticResource BoolToVis}}" />
+
+                            <Button Style="{StaticResource IconButtonStyle}"
+                                    Command="{Binding AddFilesViaDialogCommand}"
+                                    ToolTip="Добавить файлы">
+                                <Viewbox Width="14" Height="14">
+                                    <Path Width="20" Height="20"
+                                          Data="{StaticResource PlusIcon}"
+                                          Fill="{DynamicResource IconMainBrush}" />
+                                </Viewbox>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>
