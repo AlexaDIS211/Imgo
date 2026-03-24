@@ -22,6 +22,11 @@ No cloud uploads. No subscriptions. Everything runs locally on your machine.
 
 Processed files are saved next to the originals — your source files are never modified.
 
+
+
+https://github.com/user-attachments/assets/4feff76e-5c9d-481c-84b0-dad1fdd5157e
+
+
 ---
 
 ## 📦 Installation
