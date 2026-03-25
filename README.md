@@ -1,6 +1,6 @@
 # Imgo
 
-**A free, open-source Windows app for compressing, converting, and optimizing images, videos, and documents.**
+**A free, open-source Windows app for compressing and converting images, videos, and PDF documents.**
 
 No cloud uploads. No subscriptions. Everything runs locally on your machine.
 
