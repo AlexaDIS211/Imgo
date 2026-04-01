@@ -88,17 +88,8 @@ public sealed class VideoOptimizerService : IVideoOptimizer
             bool hasAlpha = false;
             if (isVp9)
             {
-                try
-                {
-                    var analysis = await FFProbe.AnalyseAsync(inputPath, cancellationToken: cancellationToken);
-                    var pixFmt = analysis.PrimaryVideoStream?.PixelFormat ?? "";
-                    hasAlpha = pixFmt.Contains("yuva", StringComparison.OrdinalIgnoreCase);
-                    LogInfo(inputPath, $"PixelFormat={pixFmt} | hasAlpha={hasAlpha}");
-                }
-                catch (Exception ex)
-                {
-                    LogInfo(inputPath, $"Alpha detection failed: {ex.Message}");
-                }
+                hasAlpha = await DetectAlphaChannelAsync(inputPath, cancellationToken);
+                LogInfo(inputPath, $"hasAlpha={hasAlpha}");
             }
 
             var codecName = isVp9 ? "libvpx-vp9" : 
@@ -108,7 +99,13 @@ public sealed class VideoOptimizerService : IVideoOptimizer
             LogInfo(inputPath, $"Codec: {codecName} | preset: {preset} | FPS: {(settings.Framerate?.ToString() ?? "Original")} | Height: {(settings.MaxHeight?.ToString() ?? "Original")} | metadata: {!settings.RemoveMetadata} | starting FFmpeg...");
 
             await FFMpegArguments
-                .FromFileInput(inputPath, verifyExists: false)
+                .FromFileInput(inputPath, verifyExists: false, inputOptions =>
+                {
+                    if (isVp9 && hasAlpha)
+                    {
+                        inputOptions.WithCustomArgument("-c:v libvpx-vp9");
+                    }
+                })
                 .OutputToFile(outputPath, overwrite: true, options =>
                 {
                     if (isGif)
@@ -121,10 +118,19 @@ public sealed class VideoOptimizerService : IVideoOptimizer
                     }
                     else if (isVp9)
                     {
+                        var vp9Speed = preset switch
+                        {
+                            Speed.VerySlow => 0,
+                            Speed.Slow => 1,
+                            Speed.Medium => 2,
+                            Speed.Fast => 3,
+                            Speed.Faster or Speed.VeryFast => 4,
+                            _ => 2
+                        };
+
                         options.WithVideoCodec("libvpx-vp9")
-                            .WithConstantRateFactor(crf)
-                            .WithSpeedPreset(preset)
-                            .WithAudioCodec("libopus");
+                            .WithAudioCodec("libopus")
+                            .WithCustomArgument($"-crf {crf} -b:v 0 -speed {vp9Speed}");
 
                         if (hasAlpha)
                         {
@@ -156,7 +162,6 @@ public sealed class VideoOptimizerService : IVideoOptimizer
 
                     if (settings.MaxHeight.HasValue)
                     {
-                        // Scale proportionally keeping height. -1 in width tells ffmpeg to calculate it automatically.
                         options.WithVideoFilters(filter => filter.Scale(-1, settings.MaxHeight.Value));
                     }
 
@@ -273,6 +278,55 @@ public sealed class VideoOptimizerService : IVideoOptimizer
 
         using var fs = File.Create(destPath);
         stream.CopyTo(fs);
+    }
+
+    /// <summary>
+    /// Detects alpha channel in a video file by checking stream tags (alpha_mode)
+    /// and pixel format via ffprobe with the libvpx-vp9 decoder forced.
+    /// </summary>
+    internal static async Task<bool> DetectAlphaChannelAsync(string inputPath, CancellationToken ct = default)
+    {
+        try
+        {
+            var ffprobeDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Imgo", "FFmpeg");
+            var ffprobePath = Path.Combine(ffprobeDir, "ffprobe.exe");
+            if (!File.Exists(ffprobePath))
+                return false;
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = ffprobePath,
+                Arguments = $"-v error -select_streams v:0 -show_entries stream_tags=alpha_mode:stream=pix_fmt -of csv=p=0 \"{inputPath}\"",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            using var proc = Process.Start(psi);
+            if (proc == null) return false;
+
+            var output = await proc.StandardOutput.ReadToEndAsync(ct);
+            await proc.WaitForExitAsync(ct);
+
+            LogInfo(inputPath, $"Alpha probe output: {output.Trim()}");
+
+            if (output.Contains("alpha_mode=1", StringComparison.OrdinalIgnoreCase) ||
+                output.Contains(",1", StringComparison.Ordinal))
+                return true;
+
+            if (output.Contains("yuva", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            return false;
+        }
+        catch (Exception ex)
+        {
+            LogInfo(inputPath, $"Alpha detection failed: {ex.Message}");
+            return false;
+        }
     }
 
     private static void LogError(string inputPath, Exception ex)

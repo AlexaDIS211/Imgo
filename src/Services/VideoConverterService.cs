@@ -48,14 +48,21 @@ public class VideoConverterService : IVideoConverter
             var mediaInfo = await FFProbe.AnalyseAsync(inputPath, null, cancellationToken);
             var duration = mediaInfo.Duration;
 
-            bool sourceHasAlpha = false;
-            var pixFmt = mediaInfo.PrimaryVideoStream?.PixelFormat ?? "";
-            sourceHasAlpha = pixFmt.Contains("yuva", StringComparison.OrdinalIgnoreCase);
+            bool sourceHasAlpha = await VideoOptimizerService.DetectAlphaChannelAsync(inputPath, cancellationToken);
 
             var crf = MapQualityToCrf(settings.Quality);
 
+            var inputExt = Path.GetExtension(inputPath).TrimStart('.').ToLowerInvariant();
+            var isInputWebm = inputExt == "webm";
+
             var arguments = FFMpegArguments
-                .FromFileInput(inputPath)
+                .FromFileInput(inputPath, verifyExists: true, inputOptions =>
+                {
+                    if (isInputWebm && sourceHasAlpha)
+                    {
+                        inputOptions.WithCustomArgument("-c:v libvpx-vp9");
+                    }
+                })
                 .OutputToFile(outputPath, overwrite: true, options =>
                 {
                     ApplyFormatOptions(options, outputFormat, crf, sourceHasAlpha);
@@ -123,7 +130,7 @@ public class VideoConverterService : IVideoConverter
             case "WEBM":
                 options.WithVideoCodec("libvpx-vp9");
                 options.WithAudioCodec("libopus");
-                options.WithCustomArgument($"-crf {crf} -b:v 0");
+                options.WithCustomArgument($"-crf {crf} -b:v 0 -speed 2");
                 if (sourceHasAlpha)
                 {
                     options.WithCustomArgument("-pix_fmt yuva420p -auto-alt-ref 0");
