@@ -1,6 +1,6 @@
 # Imgo
 
-**A free, open-source Windows app for compressing, converting, and optimizing images, videos, and documents.**
+**A free, open-source Windows app for compressing and converting images, videos, and PDF documents.**
 
 No cloud uploads. No subscriptions. Everything runs locally on your machine.
 
@@ -21,6 +21,11 @@ No cloud uploads. No subscriptions. Everything runs locally on your machine.
 - **Batch processing** — drag & drop multiple files and process them all at once
 
 Processed files are saved next to the originals — your source files are never modified.
+
+
+
+https://github.com/user-attachments/assets/4feff76e-5c9d-481c-84b0-dad1fdd5157e
+
 
 ---
 
