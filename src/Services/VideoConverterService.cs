@@ -48,13 +48,17 @@ public class VideoConverterService : IVideoConverter
             var mediaInfo = await FFProbe.AnalyseAsync(inputPath, null, cancellationToken);
             var duration = mediaInfo.Duration;
 
+            bool sourceHasAlpha = false;
+            var pixFmt = mediaInfo.PrimaryVideoStream?.PixelFormat ?? "";
+            sourceHasAlpha = pixFmt.Contains("yuva", StringComparison.OrdinalIgnoreCase);
+
             var crf = MapQualityToCrf(settings.Quality);
 
             var arguments = FFMpegArguments
                 .FromFileInput(inputPath)
                 .OutputToFile(outputPath, overwrite: true, options =>
                 {
-                    ApplyFormatOptions(options, outputFormat, crf);
+                    ApplyFormatOptions(options, outputFormat, crf, sourceHasAlpha);
                 });
 
             // FFMpegCore Progress setup
@@ -103,7 +107,7 @@ public class VideoConverterService : IVideoConverter
         }
     }
 
-    private static void ApplyFormatOptions(FFMpegArgumentOptions options, string outputFormat, int crf)
+    private static void ApplyFormatOptions(FFMpegArgumentOptions options, string outputFormat, int crf, bool sourceHasAlpha = false)
     {
         switch (outputFormat.ToUpperInvariant())
         {
@@ -117,11 +121,13 @@ public class VideoConverterService : IVideoConverter
                 break;
 
             case "WEBM":
-                options.WithVideoCodec(VideoCodec.LibVpx);
-                options.WithAudioCodec(AudioCodec.LibVorbis);
-                // Adjust CRF for VP8/VP9, usually a different range (e.g. 4-63)
-                // Using basic libvpx (VP8) setting
-                options.WithCustomArgument($"-crf {crf} -b:v 1M");
+                options.WithVideoCodec("libvpx-vp9");
+                options.WithAudioCodec("libopus");
+                options.WithCustomArgument($"-crf {crf} -b:v 0");
+                if (sourceHasAlpha)
+                {
+                    options.WithCustomArgument("-pix_fmt yuva420p -auto-alt-ref 0");
+                }
                 break;
 
             case "AVI":

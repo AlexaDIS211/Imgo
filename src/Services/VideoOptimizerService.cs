@@ -85,6 +85,22 @@ public sealed class VideoOptimizerService : IVideoOptimizer
             var isGif = extLower is "gif";
             var isApng = extLower is "apng" or "png"; 
 
+            bool hasAlpha = false;
+            if (isVp9)
+            {
+                try
+                {
+                    var analysis = await FFProbe.AnalyseAsync(inputPath, cancellationToken: cancellationToken);
+                    var pixFmt = analysis.PrimaryVideoStream?.PixelFormat ?? "";
+                    hasAlpha = pixFmt.Contains("yuva", StringComparison.OrdinalIgnoreCase);
+                    LogInfo(inputPath, $"PixelFormat={pixFmt} | hasAlpha={hasAlpha}");
+                }
+                catch (Exception ex)
+                {
+                    LogInfo(inputPath, $"Alpha detection failed: {ex.Message}");
+                }
+            }
+
             var codecName = isVp9 ? "libvpx-vp9" : 
                             isGif ? "gif" : 
                             isApng ? "apng" : "libx264";
@@ -105,10 +121,15 @@ public sealed class VideoOptimizerService : IVideoOptimizer
                     }
                     else if (isVp9)
                     {
-                        options.WithVideoCodec(VideoCodec.LibVpx)
+                        options.WithVideoCodec("libvpx-vp9")
                             .WithConstantRateFactor(crf)
                             .WithSpeedPreset(preset)
                             .WithAudioCodec("libopus");
+
+                        if (hasAlpha)
+                        {
+                            options.WithCustomArgument("-pix_fmt yuva420p -auto-alt-ref 0");
+                        }
                     }
                     else
                     {
